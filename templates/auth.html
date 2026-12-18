@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Stash · Welcome</title
+  ><link rel="stylesheet" href="/static/style.css" />
+  <link rel="manifest" href="/static/manifest.webmanifest" />
+  <meta name="theme-color" content="#6847e9" />
+  <link rel="icon" href="/static/stash-192.png" />
+  <script src="/static/capture.js"></script>
+  <body class="welcome">
+    <section class="entry">
+      <div class="brand">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linejoin="round"
+        >
+          <path d="M2 6 12 1 22 6 12 11Z M2 11 12 16 22 11 M2 16 12 21 22 16" />
+        </svg>
+        Stash
+      </div>
+      <h1>Keep what matters.</h1>
+      <p id="waiting" hidden>
+        Your shared link is waiting. Sign in to review it.
+      </p>
+      <script>
+        if (sessionStorage.getItem("incoming"))
+          document.getElementById("waiting").hidden = false;
+      </script>
+      <p>One home for your favorite corners of the web.</p>
+      <div class="switch">
+        <button id="newUser" class="on">Create account</button
+        ><button id="returning">Sign in</button>
+      </div>
+      <form id="auth">
+        <label
+          >Username<input
+            name="username"
+            required
+            minlength="3"
+            maxlength="24"
+            autocomplete="username"
+            placeholder="Letters, digits or underscores" /></label
+        ><label
+          >Password<input
+            name="password"
+            required
+            type="password"
+            minlength="8"
+            maxlength="128"
+            autocomplete="new-password"
+            placeholder="At least 8 characters"
+        /></label>
+        <label id="demo"
+          ><input type="checkbox" name="samples" checked /> Include six example
+          bookmarks</label
+        >
+        <p id="notice" role="alert"></p>
+        <button class="primary" id="submitAuth">Create account</button>
+      </form>
+      <small>Local account · Saved on this computer</small>
+    </section>
+    <div class="art" aria-hidden="true"><i></i><i></i><i></i></div>
+    <script>
+      document.body.classList.toggle("dark", localStorage.stashDark === "1");
+      let register = true;
+      function switchMode(b) {
+        register = b;
+        newUser.classList.toggle("on", b);
+        returning.classList.toggle("on", !b);
+        demo.hidden = !b;
+        auth.password.autocomplete = b ? "new-password" : "current-password";
+        submitAuth.textContent = b ? "Create account" : "Sign in";
+        notice.textContent = "";
+      }
+      newUser.onclick = () => switchMode(true);
+      returning.onclick = () => switchMode(false);
+      if (localStorage.known) switchMode(false);
+      auth.onsubmit = async (e) => {
+        e.preventDefault();
+        submitAuth.disabled = true;
+        try {
+          const r = await fetch("/api/" + (register ? "register" : "login"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Stash": "1" },
+            body: JSON.stringify({
+              username: auth.username.value,
+              password: auth.password.value,
+              samples: auth.samples.checked,
+            }),
+          });
+          if (!r.ok) notice.textContent = (await r.json()).error;
+          else {
+            localStorage.known = "yes";
+            location.reload();
+          }
+        } catch {
+          notice.textContent =
+            "Cannot reach Stash. Check that the server is running.";
+        } finally {
+          submitAuth.disabled = false;
+        }
+      };
+    </script>
+  </body>
+</html>
